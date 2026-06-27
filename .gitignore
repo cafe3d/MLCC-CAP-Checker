@@ -27,3 +27,6 @@ ENV/
 *.njsproj
 *.sln
 *.swp
+
+# 本地庫存資料 (機密排除)
+庫存.xlsx
