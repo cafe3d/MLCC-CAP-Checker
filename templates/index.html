@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOM 電容需求統計工具</title>
+    <!-- 引入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS 變數定義：建立現代、和諧的配色系統 */
+        :root {
+            --bg-color: #0d1117;
+            --card-bg: rgba(22, 27, 34, 0.8);
+            --card-border: rgba(48, 54, 61, 0.8);
+            --primary: #58a6ff;
+            --primary-hover: #1f6feb;
+            --success: #3fb950;
+            --success-hover: #2ea043;
+            --danger: #f85149;
+            --danger-hover: #da3633;
+            --text-color: #c9d1d9;
+            --text-muted: #8b949e;
+            --text-light: #f0f6fc;
+            --glow: rgba(88, 166, 255, 0.15);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 全域樣式設定 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(31, 111, 235, 0.08) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(139, 92, 246, 0.06) 0px, transparent 50%);
+            padding: 2rem 1rem;
+        }
+
+        /* 主容器 */
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        /* 頂部標題 */
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--text-light);
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #c9d1d9 0%, #58a6ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            font-weight: 400;
+        }
+
+        /* 雙欄佈局 */
+        .app-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.3fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        @media (max-width: 850px) {
+            .app-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 卡片共用樣式 */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4), 0 0 20px var(--glow);
+            border-color: rgba(88, 166, 255, 0.3);
+        }
+
+        .card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 0.75rem;
+        }
+
+        /* 表單元件樣式 */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="number"] {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background-color: rgba(13, 17, 23, 0.8);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            color: var(--text-light);
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: var(--transition);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+            background-color: #0d1117;
+        }
+
+        /* 記住密碼 Checkbox */
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-group input {
+            cursor: pointer;
+            accent-color: var(--primary);
+            width: 16px;
+            height: 16px;
+        }
+
+        .checkbox-group span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* 按鈕樣式 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: #0d1117;
+        }
+
+        .btn-primary:hover {
+            background-color: #79c0ff;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(88, 166, 255, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background-color: rgba(48, 54, 61, 0.6);
+            color: var(--text-light);
+            border: 1px solid var(--card-border);
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(48, 54, 61, 1);
+            border-color: var(--text-muted);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: var(--text-light);
+        }
+
+        .btn-danger:hover {
+            background-color: var(--danger-hover);
+        }
+
+        /* BOM 輸入動態表格 */
+        .bom-adder {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr auto;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+            align-items: end;
+        }
+
+        .btn-add {
+            height: 40px;
+            width: 40px;
+            border-radius: 8px;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        .bom-list-wrapper {
+            margin-top: 1rem;
+            max-height: 240px;
+            overflow-y: auto;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            background-color: rgba(13, 17, 23, 0.4);
+        }
+
+        .bom-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            text-align: left;
+        }
+
+        .bom-table th {
+            padding: 0.75rem 1rem;
+            background-color: rgba(48, 54, 61, 0.3);
+            color: var(--text-muted);
+            font-weight: 500;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .bom-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(48, 54, 61, 0.4);
+            vertical-align: middle;
+        }
+
+        .bom-table tr {
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .bom-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .btn-remove {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-remove:hover {
+            color: var(--danger);
+            background-color: rgba(248, 81, 73, 0.1);
+        }
+
+        .empty-tips {
+            text-align: center;
+            padding: 2.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* 動作執行面板與進度條 */
+        .action-panel {
+            grid-column: 1 / -1;
+            margin-top: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .progress-card {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            gap: 1.25rem;
+            margin-top: 1.5rem;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .progress-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .progress-percent {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 12px;
+            background-color: rgba(48, 54, 61, 0.4);
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary) 0%, #a855f7 100%);
+            border-radius: 6px;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.15) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.15) 50%,
+                rgba(255, 255, 255, 0.15) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 20px 20px;
+            animation: progressStripes 1.5s linear infinite;
+        }
+
+        .progress-status {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* 旋轉等待圖示 */
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(88, 166, 255, 0.2);
+            border-top: 2px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+
+        /* 下載結果卡片 */
+        .result-card {
+            width: 100%;
+            display: none;
+            background: radial-gradient(circle at top right, rgba(63, 185, 80, 0.1), transparent 60%);
+            border-color: rgba(63, 185, 80, 0.4);
+            margin-top: 1.5rem;
+            text-align: center;
+            animation: scaleIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .result-icon {
+            font-size: 2.5rem;
+            color: var(--success);
+            margin-bottom: 0.75rem;
+        }
+
+        .result-message {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 1.25rem;
+        }
+
+        .btn-download {
+            background-color: var(--success);
+            color: #0d1117;
+            padding: 0.85rem 2rem;
+            font-size: 1.05rem;
+            border-radius: 10px;
+            width: auto;
+            min-width: 250px;
+        }
+
+        .btn-download:hover {
+            background-color: var(--success-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(63, 185, 80, 0.3);
+        }
+
+        /* 警告/錯誤框 */
+        .alert {
+            width: 100%;
+            background-color: rgba(248, 81, 73, 0.1);
+            border: 1px solid rgba(248, 81, 73, 0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            color: var(--danger);
+            font-size: 0.9rem;
+            margin-top: 1.25rem;
+            display: none;
+            line-height: 1.5;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        /* 動畫效果定義 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes progressStripes {
+            from { background-position: 0 0; }
+            to { background-position: 20px 0; }
+        }
+
+        /* 網頁捲軸美化 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(13, 17, 23, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(48, 54, 61, 0.8);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(88, 166, 255, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>BOM 電容需求統計工具</h1>
+        <p>動態輸入 BOM 清單，串接 Agile 自動下載並合併篩選 45C 電容明細</p>
+    </header>
+
+    <div class="app-grid">
+        <!-- 欄位 1: Agile 帳密設定 -->
+        <section class="card" id="auth-section">
+            <h2 class="card-title">Agile 憑證設定</h2>
+            
+            <div class="form-group">
+                <label for="username">Agile 帳號</label>
+                <input type="text" id="username" placeholder="輸入 Agile 帳號（測試模式請輸入 test）" autocomplete="username">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Agile 密碼</label>
+                <input type="password" id="password" placeholder="輸入 Agile 密碼" autocomplete="current-password">
+            </div>
+
+            <div class="form-group">
+                <label for="agile-url">Agile 登入網址</label>
+                <input type="text" id="agile-url" placeholder="例如：https://agile-example.com/Agile/default/login-cms.jsp">
+            </div>
+
+            <div class="checkbox-group" onclick="toggleCheckbox('remember')">
+                <input type="checkbox" id="remember">
+                <span>記住登入資訊 (加密儲存於本地)</span>
+            </div>
+        </section>
+
+        <!-- 欄位 2: BOM 清單設定 -->
+        <section class="card" id="bom-section">
+            <h2 class="card-title">BOM 清單管理</h2>
+            
+            <div class="bom-adder">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="new-bom-pn">BOM PN</label>
+                    <input type="text" id="new-bom-pn" placeholder="例如：1E1-S000196">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="new-bom-qty">需求數量</label>
+                    <input type="number" id="new-bom-qty" min="1" value="100" placeholder="數量">
+                </div>
+                <button type="button" class="btn btn-primary btn-add" id="btn-add-bom" onclick="addBomItem()">
+                    <!-- 加號 SVG -->
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/></svg>
+                </button>
+            </div>
+
+            <!-- BOM 清單表格 -->
+            <div class="bom-list-wrapper">
+                <table class="bom-table" id="bom-table">
+                    <thead>
+                        <tr>
+                            <th>BOM PN</th>
+                            <th style="text-align: right;">需求數量</th>
+                            <th style="width: 50px; text-align: center;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bom-list-body">
+                        <!-- 動態插入 -->
+                    </tbody>
+                </table>
+                <div class="empty-tips" id="empty-tips">
+                    目前尚未新增任何 BOM 項目。<br>請在上方輸入 BOM PN 與需求數量後點擊新增。
+                </div>
+            </div>
+        </section>
+
+        <!-- 動作執行面板 -->
+        <div class="action-panel">
+            <button class="btn btn-primary" id="btn-start" onclick="startAnalysis()" style="max-width: 400px; padding: 0.95rem 2rem; font-size: 1.05rem;">
+                <!-- 齒輪旋轉 SVG -->
+                <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M9.405 1.02c-.252-.778-1.558-.778-1.81 0l-.08.248a.952.952 0 0 1-1.343.593l-.248-.124c-.722-.361-1.553.284-1.328 1.052l.08.248c.153.473-.024 1.01-.448 1.258l-.248.124c-.722.361-1.077 1.206-.677 1.805l.135.2c.264.394.205.922-.135 1.258l-.135.2c-.524.524-.316 1.417.433 1.637l.275.081c.473.14.78.583.743 1.077l-.02.275c-.053.754.678 1.3 1.386 1.052l.275-.08a.952.952 0 0 1 1.258.448l.08.248c.25.778 1.556.778 1.808 0l.08-.248a.952.952 0 0 1 1.343-.593l.248.124c.722.361 1.553-.284 1.328-1.052l-.08-.248a.952.952 0 0 1 .448-1.258l.248-.124c.722-.361 1.077-1.206.677-1.805l-.135-.2a.952.952 0 0 1 .135-1.258l.135-.2c.524-.524.316-1.417-.433-1.637l-.275-.081a.952.952 0 0 1-.743-1.077l.02-.275c.053-.754-.678-1.3-1.386-1.052l-.275.08a.952.952 0 0 1-1.258-.448l-.08-.248zM8 10a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
+                開始分析並產生報表
+            </button>
+
+            <!-- 錯誤提示 -->
+            <div class="alert" id="error-alert"></div>
+
+            <!-- 進度面板卡片 -->
+            <div class="card progress-card" id="progress-card">
+                <div class="progress-header">
+                    <span class="progress-title">工作進度統計</span>
+                    <span class="progress-percent" id="progress-percent">0%</span>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-bar" style="width: 0%;"></div>
+                </div>
+                <div class="progress-status" id="progress-status">
+                    <span class="spinner"></span>
+                    <span id="progress-msg">準備中...</span>
+                </div>
+            </div>
+
+            <!-- 下載結果卡片 -->
+            <div class="card result-card" id="result-card">
+                <div class="result-icon">🎉</div>
+                <h3 class="result-message">報表產生成功！</h3>
+                <a href="#" class="btn btn-primary btn-download" id="link-download" target="_blank">
+                    <!-- 下載 SVG -->
+                    <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+                    下載電容需求 Excel 報表
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // BOM 資料陣列
+    let bomList = [];
+    let isSavedPassword = false;
+
+    // 頁面載入初始化
+    window.addEventListener('DOMContentLoaded', () => {
+        fetchConfig();
+    });
+
+    // 點擊輔助
+    function toggleCheckbox(id) {
+        const cb = document.getElementById(id);
+        cb.checked = !cb.checked;
+    }
+
+    // 取得 Agile 設定檔
+    async function fetchConfig() {
+        try {
+            const res = await fetch('/api/config');
+            const data = await res.json();
+            if (data.username) {
+                document.getElementById('username').value = data.username;
+                if (data.has_saved_password) {
+                    document.getElementById('password').value = '••••••••';
+                    document.getElementById('remember').checked = true;
+                    isSavedPassword = true;
+                }
+            }
+            if (data.agile_url) {
+                document.getElementById('agile-url').value = data.agile_url;
+            }
+        } catch (e) {
+            console.error('無法載入設定檔', e);
+        }
+    }
+
+    // 密碼框在 Focus 時如果為 placeholder 則清空
+    document.getElementById('password').addEventListener('focus', function() {
+        if (isSavedPassword && this.value === '••••••••') {
+            this.value = '';
+        }
+    });
+
+    // 新增 BOM 項目
+    function addBomItem() {
+        const pnInput = document.getElementById('new-bom-pn');
+        const qtyInput = document.getElementById('new-bom-qty');
+        
+        const pn = pnInput.value.trim().toUpperCase();
+        const qty = parseFloat(qtyInput.value);
+        
+        if (!pn) {
+            showAlert('請填寫 BOM PN 欄位。');
+            return;
+        }
+        if (isNaN(qty) || qty <= 0) {
+            showAlert('需求數量必須為大於 0 的有效數字。');
+            return;
+        }
+        
+        // 檢查是否重複
+        if (bomList.some(item => item.bom_pn === pn)) {
+            showAlert(`此 BOM PN (${pn}) 已經新增過。`);
+            return;
+        }
+        
+        // 加入陣列
+        bomList.push({ bom_pn: pn, qty: qty });
+        
+        // 重設輸入框
+        pnInput.value = '';
+        pnInput.focus();
+        
+        hideAlert();
+        renderBomList();
+    }
+
+    // 渲染 BOM 清單表格
+    function renderBomList() {
+        const tbody = document.getElementById('bom-list-body');
+        const emptyTips = document.getElementById('empty-tips');
+        const table = document.getElementById('bom-table');
+        
+        tbody.innerHTML = '';
+        
+        if (bomList.length === 0) {
+            emptyTips.style.display = 'block';
+            table.style.display = 'none';
+            return;
+        }
+        
+        emptyTips.style.display = 'none';
+        table.style.display = 'table';
+        
+        bomList.forEach((item, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-family: monospace; font-weight: 500;">${item.bom_pn}</td>
+                <td style="text-align: right; font-weight: 600;">${item.qty.toLocaleString()}</td>
+                <td style="text-align: center;">
+                    <button class="btn-remove" onclick="removeBomItem(${index})" title="移除此項目">
+                        <!-- 垃圾桶 SVG -->
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/></svg>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // 移除 BOM 項目
+    function removeBomItem(index) {
+        bomList.splice(index, 1);
+        renderBomList();
+    }
+
+    // 啟動分析流程
+    async function startAnalysis() {
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const rememberInput = document.getElementById('remember');
+        
+        const username = usernameInput.value.trim();
+        let password = passwordInput.value;
+        const urlInput = document.getElementById('agile-url');
+        const agileUrl = urlInput.value.trim();
+        
+        // 驗證
+        if (!username) {
+            showAlert('請填寫 Agile 帳號。');
+            return;
+        }
+        if (!password) {
+            showAlert('請填寫 Agile 密碼。');
+            return;
+        }
+        if (!agileUrl && username.toLowerCase() !== 'test') {
+            showAlert('請填寫 Agile 登入網址。');
+            return;
+        }
+        if (bomList.length === 0) {
+            showAlert('請至少新增一筆 BOM 項目至清單。');
+            return;
+        }
+        
+        // 如果是記住密碼且沒有修改過 (也就是維持 placeholder)
+        if (isSavedPassword && password === '••••••••') {
+            // 我們把密碼傳為 empty 或特定 flag，但最簡單是不用管，我們在此強制要求，
+            // 或者是如果 password === '••••••••'，我們在後端處理時會去抓設定檔中的真實密碼。
+            // 為了讓後端容易識別，若為 '••••••••' 則我們傳送 "USE_SAVED_PASSWORD_FLAG"
+            password = "__USE_SAVED_PASSWORD__";
+        }
+        
+        // 初始化面板狀態
+        hideAlert();
+        document.getElementById('result-card').style.display = 'none';
+        
+        const progressCard = document.getElementById('progress-card');
+        progressCard.style.display = 'flex';
+        updateProgress(0, '正在初始化任務...', true);
+        
+        // 鎖定 UI 控制項
+        setControlsEnabled(false);
+        
+        try {
+            // 1. 發送請求啟動任務
+            const res = await fetch('/api/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: username,
+                    password: password,
+                    remember: rememberInput.checked,
+                    agile_url: agileUrl,
+                    boms: bomList
+                })
+            });
+            
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || '啟動任務失敗');
+            }
+            
+            // 2. 開始輪詢進度
+            pollProgress(data.task_id);
+            
+        } catch (e) {
+            showAlert(e.message);
+            progressCard.style.display = 'none';
+            setControlsEnabled(true);
+        }
+    }
+
+    // 輪詢進度
+    function pollProgress(taskId) {
+        const interval = setInterval(async () => {
+            try {
+                const res = await fetch(`/api/progress/${taskId}`);
+                if (!res.ok) {
+                    throw new Error('無法取得任務進度');
+                }
+                const data = await res.json();
+                
+                if (data.status === 'running') {
+                    updateProgress(data.progress, data.message, true);
+                } 
+                else if (data.status === 'success') {
+                    clearInterval(interval);
+                    updateProgress(100, '分析完成！', false);
+                    
+                    // 顯示下載
+                    console.log("[DEBUG] 任務執行成功，取得結果檔案: ", data.result);
+                    const link = document.getElementById('link-download');
+                    link.href = `/api/download/${data.result}`;
+                    console.log("[DEBUG] 下載連結已被設定為: ", link.href);
+                    
+                    document.getElementById('progress-card').style.display = 'none';
+                    document.getElementById('result-card').style.display = 'block';
+                    setControlsEnabled(true);
+                } 
+                else if (data.status === 'failed') {
+                    clearInterval(interval);
+                    throw new Error(data.error || '分析任務失敗');
+                }
+            } catch (e) {
+                clearInterval(interval);
+                showAlert(e.message);
+                document.getElementById('progress-card').style.display = 'none';
+                setControlsEnabled(true);
+            }
+        }, 1000); // 每一秒輪詢一次
+    }
+
+    // 更新進度條元件
+    function updateProgress(percent, msg, showSpinner) {
+        document.getElementById('progress-bar').style.width = `${percent}%`;
+        document.getElementById('progress-percent').innerText = `${percent}%`;
+        document.getElementById('progress-msg').innerText = msg;
+        
+        const spinner = document.querySelector('.spinner');
+        if (spinner) {
+            spinner.style.display = showSpinner ? 'inline-block' : 'none';
+        }
+    }
+
+    // 控制項鎖定 / 解除
+    function setControlsEnabled(enabled) {
+        document.getElementById('username').disabled = !enabled;
+        document.getElementById('password').disabled = !enabled;
+        document.getElementById('agile-url').disabled = !enabled;
+        document.getElementById('remember').disabled = !enabled;
+        document.getElementById('new-bom-pn').disabled = !enabled;
+        document.getElementById('new-bom-qty').disabled = !enabled;
+        document.getElementById('btn-add-bom').disabled = !enabled;
+        document.getElementById('btn-start').disabled = !enabled;
+        
+        // 操作移除按鈕的鎖定
+        const removeBtns = document.querySelectorAll('.btn-remove');
+        removeBtns.forEach(btn => btn.disabled = !enabled);
+    }
+
+    // 警告提示
+    function showAlert(msg) {
+        const alert = document.getElementById('error-alert');
+        alert.innerText = msg;
+        alert.style.display = 'block';
+    }
+
+    function hideAlert() {
+        document.getElementById('error-alert').style.display = 'none';
+    }
+</script>
+
+</body>
+</html>

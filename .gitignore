@@ -1,0 +1,29 @@
+# 憑證與設定檔 (絕對不可上傳)
+config.json
+
+# 本地暫存與輸出資料夾 (包含真實 BOM 與報表)
+downloads/
+reports/
+scratch/
+
+# Python 快取與編譯檔案
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# 虛擬環境 (若有使用)
+venv/
+.venv/
+env/
+ENV/
+
+# 編輯器暫存
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
